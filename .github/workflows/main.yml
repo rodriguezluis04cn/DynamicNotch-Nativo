@@ -12,6 +12,7 @@ jobs:
       - run: wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip && unzip -q gradle-8.7-bin.zip && echo "$PWD/gradle-8.7/bin" >> $GITHUB_PATH
       - run: unzip -o DynamicNotch-Native-main.zip -d proyecto
       - run: |
+          ls -la
           cat > $GITHUB_WORKSPACE/init.gradle <<'EOF'
           beforeSettings { s -> s.pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } } }
           allprojects { repositories { google(); mavenCentral() } }
@@ -21,7 +22,9 @@ jobs:
           find proyecto -name 'ic_launcher*.xml' -delete
           RES=$(dirname "$(find proyecto -name AndroidManifest.xml | head -1)")/res
           mkdir -p "$RES/drawable-nodpi"
-          cp IMG-20261221-WA0246.jpg "$RES/drawable-nodpi/ic_launcher.jpg"
+          LOGO=$(find . -path ./proyecto -prune -o -iname '*.jpg' -print | head -1)
+          echo "LOGO=$LOGO"
+          cp "$LOGO" "$RES/drawable-nodpi/ic_launcher.jpg"
           grep -rlZ ic_launcher proyecto | while IFS= read -r -d '' F; do sed -i 's|@mipmap/ic_launcher_round|@drawable/ic_launcher|g; s|@mipmap/ic_launcher|@drawable/ic_launcher|g' "$F"; done
           DIR=$(dirname "$(find proyecto -name settings.gradle -o -name settings.gradle.kts | head -1)")
           cd "$DIR"
