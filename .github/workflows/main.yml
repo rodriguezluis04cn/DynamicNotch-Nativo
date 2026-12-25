@@ -12,10 +12,13 @@ jobs:
       - run: wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip && unzip -q gradle-8.7-bin.zip && echo "$PWD/gradle-8.7/bin" >> $GITHUB_PATH
       - run: unzip -o DynamicNotch-Native-main.zip -d proyecto
       - run: |
+          cat > $GITHUB_WORKSPACE/init.gradle <<'EOF'
+          beforeSettings { s -> s.pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } } }
+          allprojects { repositories { google(); mavenCentral() } }
+          EOF
           DIR=$(dirname "$(find proyecto -name settings.gradle -o -name settings.gradle.kts | head -1)")
-          echo "Proyecto en: $DIR"
           cd "$DIR"
-          gradle assembleDebug --stacktrace
+          gradle -I $GITHUB_WORKSPACE/init.gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: mi-apk
