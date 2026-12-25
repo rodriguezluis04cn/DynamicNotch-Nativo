@@ -90,7 +90,11 @@ class NotchService : Service() {
         val s = (ms / 1000).coerceAtLeast(0)
         return "%d:%02d".format(s / 60, s % 60)
     }
-    private fun texto(t: String, size: Float, color: Int,
+    private fun texto(t: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(this).apply {
+            text = t; textSize = size; setTextColor(color)
+            if (bold) setTypeface(null, Typeface.BOLD)
+        }
                           private fun boton(): Button = Button(this).apply {
         setTextColor(Color.BLACK); textSize = 15f
         background = GradientDrawable().apply {
