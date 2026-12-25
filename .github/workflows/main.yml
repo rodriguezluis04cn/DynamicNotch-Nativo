@@ -1,5 +1,6 @@
 name: Abrir ZIP
-on: workflow_dispatch
+on:
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -11,6 +12,7 @@ jobs:
           unzip -o DynamicNotch-Native-main.zip -d proyecto
           carpeta=$(find proyecto -mindepth 1 -maxdepth 1 -type d | head -n 1)
           cp -a "$carpeta"/. .
+          rm -f .github/workflows/build.yml
           rm -rf proyecto
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
