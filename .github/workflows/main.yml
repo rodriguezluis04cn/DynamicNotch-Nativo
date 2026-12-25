@@ -16,7 +16,7 @@ jobs:
           beforeSettings { s -> s.pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } } }
           allprojects { repositories { google(); mavenCentral() } }
           EOF
-          for F in $(find proyecto -name island_shape.xml); do echo "ARREGLANDO $F"; printf '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#FF000000"/><corners android:radius="50dp"/></shape>' > "$F"; cat "$F"; echo; done
+          find proyecto -name island_shape.xml -print0 | while IFS= read -r -d '' F; do echo "ARREGLANDO [$F]"; printf '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#FF000000"/><corners android:radius="50dp"/></shape>' > "$F"; cat "$F"; echo; done
           DIR=$(dirname "$(find proyecto -name settings.gradle -o -name settings.gradle.kts | head -1)")
           cd "$DIR"
           gradle -I $GITHUB_WORKSPACE/init.gradle assembleDebug -Pandroid.useAndroidX=true
