@@ -166,7 +166,7 @@ class NotchService : Service() {
                     val dx = (e.rawX - downX).toInt(); val dy = (e.rawY - downY).toInt()
                     if (abs(dx) > dp(8) || abs(dy) > dp(8)) movio = true
                     if (movio) {
-                        params.x = startX + dx; params.y = (startY + dy).coerceAtLeast(0)
+                        params.x = startX + dx; params.y = (startY + dy).coerceAtLeast(-dp(40))
                         try { wm.updateViewLayout(raiz, params) } catch (ex: Exception) {}
                     }
                 }
@@ -304,7 +304,7 @@ class NotchService : Service() {
                     dp(prefs.getInt("ancho", 150)), dp(38))
             }
         }
-        params.x = dp(prefs.getInt("x", 0)); params.y = dp(prefs.getInt("y", 0))
+        params.x = prefs.getInt("x", 0); params.y = prefs.getInt("y", 0)
         try { wm.updateViewLayout(raiz, params) } catch (e: Exception) {}
         if (animar) {
             val o = if (expandida) ventana else fila
