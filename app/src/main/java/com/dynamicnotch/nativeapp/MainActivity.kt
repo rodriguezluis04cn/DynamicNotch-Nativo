@@ -112,7 +112,7 @@ class MainActivity : Activity() {
             })
         }
         raiz.addView(nav); setContentView(raiz)
-        when (pestana) { 0 -> home(); 1 -> aTi(); 2 -> simple("Demo"); else -> simple("Ajustes") }
+        when (pestana) { 0 -> home(); 1 -> aTi(); 2 -> demo(); else -> simple("Ajustes") }
     }
     private fun simple(t: String) {
         contenido.addView(texto(t, 30f, Color.WHITE, true))
@@ -268,6 +268,58 @@ class MainActivity : Activity() {
                 prefs.edit().putString("estilo", nombre).apply(); reiniciarIsla(); recreate()
             }
         }
+    }
+    private fun demo() {
+        contenido.addView(texto("Demo", 30f, Color.WHITE, true))
+        contenido.addView(texto("Toca una actividad y mira la isla", 15f, gris).apply {
+            setPadding(0, dp(4), 0, dp(18))
+        })
+        val colorIsla = try { Color.parseColor(prefs.getString("temaColor", "#000000")) }
+            catch (e: Exception) { Color.BLACK }
+        val preview = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor("#2B1B5E"), Color.parseColor("#0E3A4A"))).apply {
+                cornerRadius = dp(24).toFloat()
+            }
+            setPadding(dp(20), dp(26), dp(20), dp(26))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
+        }
+        val isla = texto("●          ♪", 16f).apply {
+            gravity = Gravity.CENTER; background = redondo(colorIsla, 30f)
+            setPadding(dp(30), dp(12), dp(30), dp(12))
+        }
+        preview.addView(isla)
+        preview.addView(texto("Vista previa", 13f, gris).apply { setPadding(0, dp(16), 0, 0) })
+        contenido.addView(preview)
+        fun mostrar(t: String) {
+            isla.text = t; isla.textSize = 17f
+            isla.setPadding(dp(26), dp(20), dp(26), dp(20))
+            isla.postDelayed({
+                isla.text = "●          ♪"; isla.textSize = 16f
+                isla.setPadding(dp(30), dp(12), dp(30), dp(12))
+            }, prefs.getInt("tiempo", 5) * 1000L)
+        }
+        seccion("Try activities")
+        val demos = listOf(
+            "🔔" to Triple("Notification", "💬 WhatsApp\nHola, ¿cómo estás?", "💬  WhatsApp\nHola, ¿cómo estás?"),
+            "♪" to Triple("Music", "Reproduciendo ahora", "♪  Canción demo\nArtista  ⏮  ⏸  ⏭"),
+            "⚡" to Triple("Charging", "Batería cargando", "⚡  Cargando\n69%"),
+            "📞" to Triple("Call", "Llamada entrante", "📞  Mamá\n📞 Aceptar    ✕ Rechazar"),
+            "◷" to Triple("Timer", "Cuenta regresiva", "◷  Temporizador\n04:59"),
+            "☺" to Triple("Face ID", "Desbloqueo facial", "☺  Face ID\n✓ Desbloqueado"),
+            "🔕" to Triple("Silent mode", "Modo silencio", "🔕  Silencio\nActivado"),
+            "🎧" to Triple("AirPods", "Audífonos conectados", "🎧  AirPods\n100%  ●")
+        )
+        val card = tarjetaLayout()
+        demos.forEach { d ->
+            fila(card, d.first, d.second.first, d.second.second) { mostrar(d.second.third) }
+        }
+        seccion("Island gestures")
+        val gestos = tarjetaLayout()
+        fila(gestos, "👆", "Tap", "Toca la isla para expandirla") { mostrar("👆  Tap\nIsla expandida") }
+        fila(gestos, "👇", "Long press", "Mantén presionado para opciones") { mostrar("⚙  Opciones\n♪  🔔  ⚡") }
+        fila(gestos, "↔", "Swipe", "Desliza para cambiar actividad") { mostrar("♪  Siguiente\nCanción demo") }
     }
     private fun detalle(tipo: String) {
         contenido.removeAllViews()
