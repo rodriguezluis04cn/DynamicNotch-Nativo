@@ -55,6 +55,9 @@ class NotchService : Service() {
     override fun onBind(i: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate()
+        val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+nm.createNotificationChannel(android.app.NotificationChannel("capsula", "Capsula", android.app.NotificationManager.IMPORTANCE_LOW))
+startForeground(1, android.app.Notification.Builder(this, "capsula").setContentTitle("Mi Isla activa").setSmallIcon(android.R.drawable.ic_dialog_info).build())
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         crear()
         prefs.registerOnSharedPreferenceChangeListener(listener)
