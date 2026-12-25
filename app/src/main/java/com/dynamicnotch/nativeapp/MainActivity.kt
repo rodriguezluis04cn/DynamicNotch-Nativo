@@ -84,8 +84,12 @@ class MainActivity : Activity() {
             startService(Intent(this, NotchService::class.java))
         }
     }
+    private fun seccion(t: String) {
+        contenido.addView(texto(t, 20f, Color.WHITE, true).apply { setPadding(0, dp(6), 0, dp(10)) })
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pestana = prefs.getInt("pestana", 0)
         val raiz = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setBackgroundColor(fondo)
         }
@@ -103,12 +107,12 @@ class MainActivity : Activity() {
             nav.addView(Button(this).apply {
                 text = t; textSize = 13f; setTextColor(Color.WHITE)
                 background = redondo(if (i == pestana) acento else Color.TRANSPARENT, 16f)
-                setOnClickListener { pestana = i; recreate() }
+                setOnClickListener { prefs.edit().putInt("pestana", i).apply(); recreate() }
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             })
         }
         raiz.addView(nav); setContentView(raiz)
-        when (pestana) { 0 -> home(); 1 -> simple("A ti"); 2 -> simple("Demo"); else -> simple("Ajustes") }
+        when (pestana) { 0 -> home(); 1 -> aTi(); 2 -> simple("Demo"); else -> simple("Ajustes") }
     }
     private fun simple(t: String) {
         contenido.addView(texto(t, 30f, Color.WHITE, true))
@@ -161,7 +165,7 @@ class MainActivity : Activity() {
             }
         })
         act.addView(fAct)
-        contenido.addView(texto("Permissions", 20f, Color.WHITE, true).apply { setPadding(0, dp(6), 0, dp(10)) })
+        seccion("Permissions")
         val per = tarjetaLayout()
         fila(per, "🔔", "Notification Access", "Para mostrar tus notificaciones") {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -172,18 +176,97 @@ class MainActivity : Activity() {
         fila(per, "▣", "Overlay", "Para dibujar la isla encima") {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
-        contenido.addView(texto("Quick settings", 20f, Color.WHITE, true).apply { setPadding(0, dp(6), 0, dp(10)) })
+        seccion("Quick settings")
         val quick = tarjetaLayout()
         fila(quick, "↔", "Island size", "Ancho, alto y esquinas") { detalle("size") }
         fila(quick, "◎", "Island position", "Posición X / Y") { detalle("position") }
         fila(quick, "◷", "Island time", "Cuánto dura abierta") { detalle("time") }
         filaSwitch(quick, "♪", "Music control", "music")
         filaSwitch(quick, "🔒", "Hide on lock screen", "hideLock", false)
-        contenido.addView(texto("Recommended apps", 20f, Color.WHITE, true).apply { setPadding(0, dp(6), 0, dp(10)) })
+        seccion("Recommended apps")
         val apps = tarjetaLayout()
         listOf("💬" to "WhatsApp", "💭" to "Messenger", "📷" to "Instagram", "✈" to "Telegram",
             "✉" to "Gmail", "▶" to "YouTube", "♫" to "Spotify", "♪" to "TikTok").forEach {
             filaSwitch(apps, it.first, it.second, "app_" + it.second.lowercase())
+        }
+    }
+    private fun aTi() {
+        contenido.addView(texto("A ti", 30f, Color.WHITE, true))
+        contenido.addView(texto("Temas y actividades para tu isla", 15f, gris).apply {
+            setPadding(0, dp(4), 0, dp(18))
+        })
+        seccion("Themes")
+        val temas = listOf(
+            Triple("Classic", "●          ♪", "#000000"),
+            Triple("Purple", "♥          ♪", "#2B1B5E"),
+            Triple("Ocean", "●          ~", "#0E3A4A"),
+            Triple("Sunset", "☀          ♪", "#5E2B1B"),
+            Triple("Forest", "❀          ♪", "#14351F"),
+            Triple("Pink", "♥          ♪", "#4A1430")
+        )
+        temas.forEach { tema ->
+            val card = tarjetaLayout()
+            card.addView(texto(tema.second, 16f).apply {
+                gravity = Gravity.CENTER
+                background = redondo(Color.parseColor(tema.third), 30f)
+                setPadding(dp(28), dp(14), dp(28), dp(14))
+            })
+            val filaTema = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(12), 0, 0)
+            }
+            val aplicado = prefs.getString("tema", "Classic") == tema.first
+            filaTema.addView(texto(tema.first + if (aplicado) "  ✓" else "", 18f, Color.WHITE, true).apply {
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            filaTema.addView(Button(this).apply {
+                text = if (aplicado) "Applied" else "Apply"
+                setTextColor(Color.WHITE)
+                background = redondo(if (aplicado) Color.parseColor("#2E7D32") else acento, 20f)
+                setPadding(dp(24), dp(8), dp(24), dp(8))
+                setOnClickListener {
+                    prefs.edit().putString("tema", tema.first)
+                        .putString("temaColor", tema.third).apply()
+                    reiniciarIsla(); recreate()
+                }
+            })
+            card.addView(filaTema)
+        }
+        seccion("Custom theme")
+        val custom = tarjetaLayout()
+        custom.addView(texto("Color de la isla", 17f))
+        val colores = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(12), 0, dp(4))
+        }
+        listOf("#000000", "#7C5CFF", "#2196F3", "#00BCD4", "#4CAF50", "#FF9800", "#E91E63", "#F44336").forEach { hex ->
+            colores.addView(Button(this).apply {
+                text = if (prefs.getString("temaColor", "#000000") == hex) "✓" else ""
+                setTextColor(Color.WHITE); background = redondo(Color.parseColor(hex), 22f)
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { rightMargin = dp(8) }
+                setOnClickListener {
+                    prefs.edit().putString("tema", "Custom").putString("temaColor", hex).apply()
+                    reiniciarIsla(); recreate()
+                }
+            })
+        }
+        custom.addView(colores)
+        slider(custom, "Corner radius", "radio", 0, 40, 26)
+        seccion("Live activities")
+        val live = tarjetaLayout()
+        filaSwitch(live, "♪", "Music", "liveMusic")
+        filaSwitch(live, "◷", "Timer", "liveTimer")
+        filaSwitch(live, "⚡", "Charging", "liveCharging")
+        filaSwitch(live, "☺", "Face ID", "liveFace")
+        filaSwitch(live, "🔕", "Silent mode", "liveSilent")
+        filaSwitch(live, "🎧", "AirPods", "liveAirpods")
+        filaSwitch(live, "📞", "Call", "liveCall")
+        seccion("Island style")
+        val estilo = tarjetaLayout()
+        listOf("Classic pill", "Compact", "Wide", "Minimal").forEach { nombre ->
+            fila(estilo, "▬", nombre,
+                if (prefs.getString("estilo", "Classic pill") == nombre) "Seleccionado ✓" else "") {
+                prefs.edit().putString("estilo", nombre).apply(); reiniciarIsla(); recreate()
+            }
         }
     }
     private fun detalle(tipo: String) {
