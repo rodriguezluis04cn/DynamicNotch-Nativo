@@ -18,6 +18,11 @@ jobs:
           EOF
           find proyecto -name island_shape.xml -delete
           grep -rlZ island_shape proyecto | while IFS= read -r -d '' F; do sed -i 's|@drawable/island_shape|@android:color/black|g; s|R\.drawable\.island_shape|android.R.color.black|g' "$F"; done
+          find proyecto -name 'ic_launcher*.xml' -delete
+          RES=$(dirname "$(find proyecto -name AndroidManifest.xml | head -1)")/res
+          mkdir -p "$RES/drawable-nodpi"
+          cp IMG-20261221-WA0246.jpg "$RES/drawable-nodpi/ic_launcher.jpg"
+          grep -rlZ ic_launcher proyecto | while IFS= read -r -d '' F; do sed -i 's|@mipmap/ic_launcher_round|@drawable/ic_launcher|g; s|@mipmap/ic_launcher|@drawable/ic_launcher|g' "$F"; done
           DIR=$(dirname "$(find proyecto -name settings.gradle -o -name settings.gradle.kts | head -1)")
           cd "$DIR"
           gradle -I $GITHUB_WORKSPACE/init.gradle assembleDebug -Pandroid.useAndroidX=true
