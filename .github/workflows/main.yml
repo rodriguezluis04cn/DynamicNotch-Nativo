@@ -1,11 +1,19 @@
-name: Revisar ZIP
-on: [push, workflow_dispatch]
+name: Abrir ZIP
+on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
-  revisar:
+  abrir:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o DynamicNotch-Native-main.zip -d proyecto
-      - run: find proyecto -type f | sort
-      - run: grep -RIn "Mi Isla" proyecto || true
-      - run: grep -RIn "Activity" proyecto --include='*.kt' || true
+      - run: |
+          unzip -o DynamicNotch-Native-main.zip -d proyecto
+          carpeta=$(find proyecto -mindepth 1 -maxdepth 1 -type d | head -n 1)
+          cp -a "$carpeta"/. .
+          rm -rf proyecto
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add .
+          git commit -m "Abrir proyecto Mi Isla" || exit 0
+          git push
