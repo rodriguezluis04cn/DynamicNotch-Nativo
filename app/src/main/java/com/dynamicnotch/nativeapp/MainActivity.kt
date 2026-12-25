@@ -11,23 +11,23 @@ import android.view.Gravity
 import android.widget.*
 
 class MainActivity : Activity() {
-    private val prefs by lazy { getSharedPreferences("isla", MODE_PRIVATE) }
-    private lateinit var contenido: LinearLayout
+    internal val prefs by lazy { getSharedPreferences("isla", MODE_PRIVATE) }
+    internal lateinit var contenido: LinearLayout
     private var pestana = 0
-    private val fondo = Color.parseColor("#0B0B10")
-    private val tarjeta = Color.parseColor("#1A1A22")
-    private val acento = Color.parseColor("#7C5CFF")
-    private val gris = Color.parseColor("#9A9AA5")
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private fun redondo(color: Int, radio: Float) = GradientDrawable().apply {
+    internal val fondo = Color.parseColor("#0B0B10")
+    internal val tarjeta = Color.parseColor("#1A1A22")
+    internal val acento = Color.parseColor("#7C5CFF")
+    internal val gris = Color.parseColor("#9A9AA5")
+    internal fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    internal fun redondo(color: Int, radio: Float) = GradientDrawable().apply {
         setColor(color); cornerRadius = dp(radio.toInt()).toFloat()
     }
-    private fun texto(t: String, tam: Float = 16f, color: Int = Color.WHITE, bold: Boolean = false) =
+    internal fun texto(t: String, tam: Float = 16f, color: Int = Color.WHITE, bold: Boolean = false) =
         TextView(this).apply {
             text = t; textSize = tam; setTextColor(color)
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
-    private fun tarjetaLayout(): LinearLayout {
+    internal fun tarjetaLayout(): LinearLayout {
         val l = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = redondo(tarjeta, 20f)
@@ -36,7 +36,7 @@ class MainActivity : Activity() {
         }
         contenido.addView(l); return l
     }
-    private fun fila(padre: LinearLayout, icono: String, titulo: String, sub: String, accion: () -> Unit) {
+    internal fun fila(padre: LinearLayout, icono: String, titulo: String, sub: String, accion: () -> Unit) {
         val f = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(12), 0, dp(12)); setOnClickListener { accion() }
@@ -50,7 +50,7 @@ class MainActivity : Activity() {
         if (sub.isNotEmpty()) col.addView(texto(sub, 13f, gris))
         f.addView(col); f.addView(texto("›", 26f, gris)); padre.addView(f)
     }
-    private fun filaSwitch(padre: LinearLayout, icono: String, titulo: String, clave: String, defecto: Boolean = true) {
+    internal fun filaSwitch(padre: LinearLayout, icono: String, titulo: String, clave: String, defecto: Boolean = true) {
         val f = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(10), 0, dp(10))
@@ -63,7 +63,7 @@ class MainActivity : Activity() {
         })
         padre.addView(f)
     }
-    private fun slider(padre: LinearLayout, titulo: String, clave: String, min: Int, max: Int, defecto: Int) {
+    internal fun slider(padre: LinearLayout, titulo: String, clave: String, min: Int, max: Int, defecto: Int) {
         val label = texto("$titulo: ${prefs.getInt(clave, defecto)}", 16f)
         padre.addView(label)
         padre.addView(SeekBar(this).apply {
@@ -78,13 +78,13 @@ class MainActivity : Activity() {
             })
         })
     }
-    private fun reiniciarIsla() {
+    internal fun reiniciarIsla() {
         if (prefs.getBoolean("activa", false) && Settings.canDrawOverlays(this)) {
             stopService(Intent(this, NotchService::class.java))
             startService(Intent(this, NotchService::class.java))
         }
     }
-    private fun seccion(t: String) {
+    internal fun seccion(t: String) {
         contenido.addView(texto(t, 20f, Color.WHITE, true).apply { setPadding(0, dp(6), 0, dp(10)) })
     }
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -130,4 +130,94 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER; background = redondo(Color.BLACK, 30f)
             setPadding(dp(28), dp(12), dp(28), dp(12))
         })
-        val idMascota = resources.getIdentifier("mascota",
+        val idMascota = resources.getIdentifier("mascota", "drawable", packageName)
+        if (idMascota != 0) hero.addView(ImageView(this).apply {
+            setImageResource(idMascota)
+            layoutParams = LinearLayout.LayoutParams(dp(110), dp(110)).apply { topMargin = dp(14) }
+        })
+        hero.addView(Button(this).apply {
+            text = "Try now"; setTextColor(Color.WHITE); background = redondo(acento, 24f)
+            setPadding(dp(36), dp(10), dp(36), dp(10))
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(14) }
+            setOnClickListener { Toast.makeText(this@MainActivity, "Probando isla…", Toast.LENGTH_SHORT).show(); reiniciarIsla() }
+        })
+        contenido.addView(hero)
+        val act = tarjetaLayout()
+        val fAct = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        }
+        fAct.addView(texto("Activate", 19f, Color.WHITE, true).apply {
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+        fAct.addView(Switch(this).apply {
+            isChecked = prefs.getBoolean("activa", false)
+            setOnCheckedChangeListener { _, v ->
+                prefs.edit().putBoolean("activa", v).apply()
+                if (v && Settings.canDrawOverlays(this@MainActivity))
+                    startService(Intent(this@MainActivity, NotchService::class.java))
+                else if (v) startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")))
+                else stopService(Intent(this@MainActivity, NotchService::class.java))
+            }
+        })
+        act.addView(fAct)
+        seccion("Permissions")
+        val per = tarjetaLayout()
+        fila(per, "🔔", "Notification Access", "Para mostrar tus notificaciones") {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        fila(per, "♿", "Accessibility", "Para detectar apps y música") {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+        fila(per, "▣", "Overlay", "Para dibujar la isla encima") {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }
+        seccion("Quick settings")
+        val quick = tarjetaLayout()
+        fila(quick, "↔", "Island size", "Ancho, alto y esquinas") { detalle("size") }
+        fila(quick, "◎", "Island position", "Posición X / Y") { detalle("position") }
+        fila(quick, "◷", "Island time", "Cuánto dura abierta") { detalle("time") }
+        filaSwitch(quick, "♪", "Music control", "music")
+        filaSwitch(quick, "🔒", "Hide on lock screen", "hideLock", false)
+        seccion("Recommended apps")
+        val apps = tarjetaLayout()
+                listOf("💬" to "WhatsApp", "💭" to "Messenger", "📷" to "Instagram", "✈" to "Telegram",
+            "✉" to "Gmail", "▶" to "YouTube", "♫" to "Spotify", "♪" to "TikTok").forEach {
+            filaSwitch(apps, it.first, it.second, "app_" + it.second.lowercase())
+        }
+    }
+    internal fun detalle(tipo: String) {
+        contenido.removeAllViews()
+        contenido.addView(Button(this).apply {
+            text = "‹  Volver"; setTextColor(Color.WHITE); background = redondo(tarjeta, 16f)
+            setOnClickListener { contenido.removeAllViews(); home() }
+        })
+        val titulos = mapOf("size" to "Island size", "position" to "Island position", "time" to "Island time")
+        contenido.addView(texto(titulos[tipo] ?: "", 28f, Color.WHITE, true).apply {
+            setPadding(0, dp(18), 0, dp(14))
+        })
+        val card = tarjetaLayout()
+        when (tipo) {
+            "size" -> {
+                slider(card, "Width", "ancho", 120, 300, 190)
+                slider(card, "Height", "alto", 36, 80, 52)
+                slider(card, "Corner radius", "radio", 0, 40, 26)
+            }
+            "position" -> {
+                slider(card, "Position X", "x", -150, 150, 0)
+                slider(card, "Position Y", "y", 0, 100, 6)
+                card.addView(Button(this).apply {
+                    text = "Reset"; setTextColor(Color.WHITE); background = redondo(acento, 18f)
+                    setOnClickListener {
+                        prefs.edit().putInt("x", 0).putInt("y", 6).apply(); reiniciarIsla(); detalle("position")
+                    }
+                })
+            }
+            else -> listOf(2, 3, 5, 8, 10).forEach { seg ->
+                fila(card, "◷", "$seg segundos", if (prefs.getInt("tiempo", 5) == seg) "Seleccionado ✓" else "") {
+                    prefs.edit().putInt("tiempo", seg).apply(); detalle("time")
+                }
+            }
+        }
+    }
+}
