@@ -76,7 +76,7 @@ class MainActivity : Activity() {
         deslizador("Alto", "alto", 20, 80, 32)
         deslizador("Radio", "radio", 0, 40, 16)
         deslizador("Posición X", "x", -100, 100, 0)
-        deslizador("Posición Y", "y", -40, 100, 6)
+        deslizador("Posición Y", "y", -100, 100, 6)
 
         boton("Color negro") { prefs.edit().putInt("color", Color.BLACK).apply() }
         boton("Color azul") { prefs.edit().putInt("color", Color.BLUE).apply() }
