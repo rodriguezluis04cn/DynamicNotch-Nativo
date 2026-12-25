@@ -211,7 +211,7 @@ class NotchService : Service() {
             o.scaleX = 0.85f; o.scaleY = 0.85f; o.alpha = 0.3f
             o.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(350)
                 .setInterpolator(OvershootInterpolator()).start()
-        }
+    }
     }
     override fun onDestroy() {
         handler.removeCallbacks(reloj)
