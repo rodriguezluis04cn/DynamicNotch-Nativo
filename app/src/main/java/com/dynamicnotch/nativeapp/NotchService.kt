@@ -198,7 +198,7 @@ class NotchService : Service() {
                 btn3.setOnClickListener { tc?.skipToNext() }
                 btn2.setOnClickListener { if (prefs.getBoolean("sonando", false)) tc?.pause() else tc?.play() }
             }
-            else ->            else -> {
+                }else -> {
                 expandida = false; icono.visibility = View.GONE; ventana.visibility = View.GONE
                 textoCapsula.text = prefs.getString("texto", "") ?: ""
                 capsula.layoutParams = LinearLayout.LayoutParams(dp(prefs.getInt("ancho", 130)), dp(prefs.getInt("alto", 36)))
