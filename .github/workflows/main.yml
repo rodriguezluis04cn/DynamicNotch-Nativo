@@ -9,13 +9,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+      - run: wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip && unzip -q gradle-8.7-bin.zip && echo "$PWD/gradle-8.7/bin" >> $GITHUB_PATH
       - run: unzip -o DynamicNotch-Native-main.zip -d proyecto
       - run: |
           DIR=$(dirname "$(find proyecto -name settings.gradle -o -name settings.gradle.kts | head -1)")
           echo "Proyecto en: $DIR"
           cd "$DIR"
-          if [ -f gradlew ]; then chmod +x gradlew && ./gradlew assembleDebug --stacktrace; else gradle assembleDebug --stacktrace; fi
+          gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: mi-apk
