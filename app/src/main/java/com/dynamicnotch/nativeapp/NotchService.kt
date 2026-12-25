@@ -1,8 +1,5 @@
 package com.dynamicnotch.nativeapp
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.SharedPreferences
@@ -10,10 +7,12 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.OvershootInterpolator
@@ -23,16 +22,17 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import kotlin.math.abs
 
 class NotchService : Service() {
     private lateinit var wm: WindowManager
     private lateinit var raiz: LinearLayout
     private lateinit var fila: LinearLayout
     private lateinit var capsula: LinearLayout
-    private lateinit var icono: ImageView
-    private lateinit var textoCapsula: TextView
     private lateinit var circulo: FrameLayout
     private lateinit var ventana: LinearLayout
+    private lateinit var icono: ImageView
+    private lateinit var textoCapsula: TextView
     private lateinit var imgVentana: ImageView
     private lateinit var tituloV: TextView
     private lateinit var textoV: TextView
@@ -43,175 +43,272 @@ class NotchService : Service() {
     private lateinit var btn2: Button
     private lateinit var btn3: Button
     private lateinit var params: WindowManager.LayoutParams
-    private lateinit var prefs: SharedPreferences
+    private val prefs by lazy { getSharedPreferences("isla", MODE_PRIVATE) }
     private var expandida = false
     private val handler = Handler(Looper.getMainLooper())
     private val reloj = object : Runnable {
         override fun run() { actualizar(false); handler.postDelayed(this, 1000) }
     }
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, clave ->
-        if (clave != "cola") actualizar(true)
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, k ->
+        if (k == "expandir") { expandida = true; actualizar(true) } else actualizar(true)
     }
-    override fun onBind(intent: Intent?): IBinder? = null
-    private fun cola(): MutableList<String> {
-        val c = prefs.getString("cola", "") ?: ""
-        return if (c.isEmpty()) mutableListOf() else c.split("\n").toMutableList()
+    override fun onBind(i: Intent?): IBinder? = null
+    override fun onCreate() {
+        super.onCreate()
+        wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        crear()
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        handler.post(reloj)
+        actualizar(true)
     }
+    override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
+        if (::raiz.isInitialized) actualizar(true)
+        return START_STICKY
+    }
+    private fun cola(): List<String> =
+        (prefs.getString("cola", "") ?: "").split("\n").filter { it.isNotBlank() }
     private fun modo(): String = when {
         prefs.getBoolean("llamada", false) -> "llamada"
         cola().isNotEmpty() -> "noti"
-        prefs.getBoolean("musica", false) -> "musica"
+        prefs.getString("cancion", "")?.isNotEmpty() == true -> "musica"
         else -> "nada"
     }
-    private fun click() {
-        if (modo() == "noti" && expandida) {
-            val lista = cola(); lista.removeAt(0)
-            prefs.edit().putString("cola", lista.joinToString("\n")).apply()
-            if (lista.isEmpty()) expandida = false
-        } else expandida = !expandida
-        actualizar(true)
-    }
-    override fun onCreate() {
-        super.onCreate()
-        prefs = getSharedPreferences("isla", MODE_PRIVATE)
-        wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        val canal = NotificationChannel("isla", "Isla", NotificationManager.IMPORTANCE_LOW)
-        getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
-        startForeground(1, Notification.Builder(this, "isla")
-            .setContentTitle("DynamicNotch").setContentText("Isla activa")
-            .setSmallIcon(android.R.drawable.ic_dialog_info).build())
-        icono = ImageView(this); icono.visibility = View.GONE
-        textoCapsula = TextView(this); textoCapsula.setTextColor(Color.WHITE); textoCapsula.textSize = 13f
-        capsula = LinearLayout(this); capsula.orientation = LinearLayout.HORIZONTAL
-        capsula.gravity = Gravity.CENTER_VERTICAL; capsula.setPadding(dp(12), dp(4), dp(16), dp(4))
-        capsula.addView(icono, LinearLayout.LayoutParams(dp(28), dp(28)))
-        val lpT = LinearLayout.LayoutParams(-2, -2); lpT.leftMargin = dp(30)
-        capsula.addView(textoCapsula, lpT)
-        circulo = FrameLayout(this); circulo.visibility = View.GONE
-        fila = LinearLayout(this); fila.orientation = LinearLayout.HORIZONTAL; fila.gravity = Gravity.CENTER
-        fila.addView(capsula)
-        val lpC = LinearLayout.LayoutParams(-2, dp(38)); lpC.leftMargin = dp(6)
-        fila.addView(circulo, lpC); fila.setOnClickListener { click() }
-        imgVentana = ImageView(this)
-        tituloV = TextView(this); tituloV.setTextColor(Color.WHITE); tituloV.textSize = 16f
-        tituloV.typeface = Typeface.DEFAULT_BOLD
-        textoV = TextView(this); textoV.setTextColor(Color.LTGRAY); textoV.textSize = 14f; textoV.maxLines = 3
-        progreso = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
-        tiempos = TextView(this); tiempos.setTextColor(Color.LTGRAY); tiempos.textSize = 12f
-        btn1 = Button(this); btn2 = Button(this); btn3 = Button(this)
-        botones = LinearLayout(this); botones.orientation = LinearLayout.HORIZONTAL; botones.gravity = Gravity.CENTER
-        botones.addView(btn1); botones.addView(btn2); botones.addView(btn3)
-        val columna = LinearLayout(this); columna.orientation = LinearLayout.VERTICAL
-        columna.addView(tituloV); columna.addView(textoV); columna.addView(progreso); columna.addView(tiempos)
-        val arriba = LinearLayout(this); arriba.orientation = LinearLayout.HORIZONTAL; arriba.gravity = Gravity.CENTER_VERTICAL
-        arriba.addView(imgVentana, LinearLayout.LayoutParams(dp(56), dp(56)))
-        val lpCol = LinearLayout.LayoutParams(0, -2, 1f); lpCol.leftMargin = dp(12)
-        arriba.addView(columna, lpCol)
-        ventana = LinearLayout(this); ventana.orientation = LinearLayout.VERTICAL
-        ventana.setPadding(dp(16), dp(14), dp(16), dp(14))
-        ventana.addView(arriba); ventana.addView(botones); ventana.visibility = View.GONE
-        ventana.setOnClickListener { click() }
-        raiz = LinearLayout(this); raiz.orientation = LinearLayout.VERTICAL; raiz.gravity = Gravity.CENTER_HORIZONTAL
-        raiz.addView(fila)
-        val lpV = LinearLayout.LayoutParams(dp(340), -2); lpV.topMargin = dp(8)
-        raiz.addView(ventana, lpV)
-        params = WindowManager.LayoutParams(-2, -2,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                                                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT)
-        params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        wm.addView(raiz, params)
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        handler.post(reloj); actualizar(false)
-    }
     private fun fondo(radio: Int): GradientDrawable {
-        val f = GradientDrawable(); f.setColor(prefs.getInt("color", Color.BLACK))
+        val c = try { Color.parseColor(prefs.getString("temaColor", "#000000")) }
+            catch (e: Exception) { Color.BLACK }
+        val f = GradientDrawable(); f.setColor(c)
         f.cornerRadius = dp(radio).toFloat(); return f
     }
+    private fun cristal(): GradientDrawable {
+        val g = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(
+            Color.argb(238, 255, 255, 255), Color.argb(205, 232, 240, 248)))
+        g.cornerRadius = dp(34).toFloat()
+        g.setStroke(dp(1), Color.argb(190, 255, 255, 255))
+        return g
+    }
     private fun fmt(ms: Long): String {
-        val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60)
+        val s = (ms / 1000).coerceAtLeast(0)
+        return "%d:%02d".format(s / 60, s % 60)
+    }
+    private fun texto(t: String, size: Float, color: Int,
+                          private fun boton(): Button = Button(this).apply {
+        setTextColor(Color.BLACK); textSize = 15f
+        background = GradientDrawable().apply {
+            setColor(Color.argb(160, 255, 255, 255)); cornerRadius = dp(18).toFloat()
+        }
+        layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            leftMargin = dp(4); rightMargin = dp(4)
+        }
+    }
+    private fun crear() {
+        icono = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
+        }
+        textoCapsula = texto("", 14f, Color.WHITE, true).apply {
+            setPadding(dp(8), 0, dp(4), 0)
+        }
+        capsula = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            setPadding(dp(10), dp(5), dp(12), dp(5))
+            addView(icono); addView(textoCapsula)
+            setOnClickListener { expandida = !expandida; actualizar(true) }
+        }
+        circulo = FrameLayout(this)
+        fila = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            addView(capsula); addView(circulo)
+        }
+        imgVentana = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
+        }
+        tituloV = texto("", 18f, Color.BLACK, true)
+        textoV = texto("", 14f, Color.DKGRAY)
+        val textos = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            addView(tituloV); addView(textoV)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        val cabecera = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(imgVentana); addView(textos)
+        }
+        progreso = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+        tiempos = texto("", 12f, Color.DKGRAY)
+        btn1 = boton(); btn2 = boton(); btn3 = boton()
+        botones = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(12), 0, 0)
+            addView(btn1); addView(btn2); addView(btn3)
+        }
+        ventana = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            layoutParams = LinearLayout.LayoutParams(dp(340), -2).apply { topMargin = dp(8) }
+            addView(cabecera); addView(progreso); addView(tiempos); addView(botones)
+            setOnClickListener { expandida = false; actualizar(true) }
+        }
+        raiz = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            addView(fila); addView(ventana)
+        }
+        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var movio = false
+        raiz.setOnTouchListener { _, e ->
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX; downY = e.rawY
+                    startX = prefs.getInt("x", 0); startY = prefs.getInt("y", 0); movio = false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = (e.rawX - downX).toInt(); val dy = (e.rawY - downY).toInt()
+                    if (abs(dx) > dp(8) || abs(dy) > dp(8)) movio = true
+                    if (movio) {
+                        params.x = startX + dx; params.y = (startY + dy).coerceAtLeast(0)
+                        try { wm.updateViewLayout(raiz, params) } catch (ex: Exception) {}
+                    }
+                }
+                MotionEvent.ACTION_UP -> if (movio) {
+                    prefs.edit().putInt("x", params.x).putInt("y", params.y).apply()
+                } else if (modo() != "nada") { expandida = !expandida; actualizar(true) }
+            }
+            true
+        }
+        val tipo = if (Build.VERSION.SDK_INT >= 26)
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+        params = WindowManager.LayoutParams(-2, -2, tipo,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            x = prefs.getInt("x", 0); y = prefs.getInt("y", 0)
+        }
+        try { wm.addView(raiz, params) } catch (e: Exception) {}
+    }
+        private fun animarCapsula() {
+        capsula.animate().cancel()
+        when (modo()) {
+            "llamada" -> capsula.animate().scaleX(1.06f).scaleY(1.06f).setDuration(450)
+                .withEndAction {
+                    capsula.animate().scaleX(1f).scaleY(1f).setDuration(450).start()
+                }.start()
+            "musica" -> if (prefs.getBoolean("sonando", false))
+                capsula.animate().translationY(-dp(3).toFloat()).setDuration(300)
+                    .withEndAction {
+                        capsula.animate().translationY(0f).setDuration(300).start()
+                    }.start()
+            "noti" -> {
+                capsula.translationX = dp(30).toFloat(); capsula.alpha = 0f
+                capsula.animate().translationX(0f).alpha(1f).setDuration(400)
+                    .setInterpolator(OvershootInterpolator()).start()
+            }
+        }
     }
     private fun actualizar(animar: Boolean) {
         if (!::raiz.isInitialized) return
         capsula.background = fondo(prefs.getInt("radio", 19))
-        circulo.background = fondo(19); ventana.background = fondo(24)
+        circulo.background = fondo(19); ventana.background = cristal()
         circulo.removeAllViews(); circulo.visibility = View.GONE
-        progreso.visibility = View.GONE; tiempos.visibility = View.GONE; botones.visibility = View.GONE
+        progreso.visibility = View.GONE; tiempos.visibility = View.GONE
+        botones.visibility = View.GONE
         ventana.visibility = if (expandida && modo() != "nada") View.VISIBLE else View.GONE
         when (modo()) {
             "llamada" -> {
                 val nombre = prefs.getString("llamadaNombre", "") ?: ""
-                val tiempo = fmt(System.currentTimeMillis() - prefs.getLong("llamadaInicio", System.currentTimeMillis()))
-                icono.setImageBitmap(NotificacionService.fotoLlamada); icono.visibility = View.VISIBLE
+                val tiempo = fmt(System.currentTimeMillis() -
+                    prefs.getLong("llamadaInicio", System.currentTimeMillis()))
+                icono.setImageBitmap(NotificacionService.fotoLlamada)
+                icono.visibility = View.VISIBLE
                 textoCapsula.text = "$nombre  $tiempo"
                 capsula.layoutParams = LinearLayout.LayoutParams(dp(230), dp(38))
                 imgVentana.setImageBitmap(NotificacionService.fotoLlamada)
                 tituloV.text = nombre; textoV.text = tiempo
                 botones.visibility = View.VISIBLE
-                btn1.text = "✕ Colgar"; btn2.visibility = View.GONE; btn3.text = "✓ Contestar"
-                btn3.visibility = if (NotificacionService.accionContestar != null) View.VISIBLE else View.GONE
-                btn1.setOnClickListener { try { NotificacionService.accionColgar?.send() } catch (e: Exception) {} }
-                btn3.setOnClickListener { try { NotificacionService.accionContestar?.send() } catch (e: Exception) {} }
+                btn1.text = "✕ Colgar"; btn2.visibility = View.GONE
+                btn3.text = "✓ Contestar"
+                btn3.visibility = if (NotificacionService.accionContestar != null)
+                    View.VISIBLE else View.GONE
+                btn1.setOnClickListener {
+                    try { NotificacionService.accionColgar?.send() } catch (e: Exception) {}
+                }
+                btn3.setOnClickListener {
+                    try { NotificacionService.accionContestar?.send() } catch (e: Exception) {}
+                }
             }
             "noti" -> {
                 val lista = cola(); val p = lista[0].split("|")
-                try { val logo = packageManager.getApplicationIcon(p[0])
-                    icono.setImageDrawable(logo); icono.visibility = View.VISIBLE; imgVentana.setImageDrawable(logo)
+                try {
+                    val logo = packageManager.getApplicationIcon(p[0])
+                    icono.setImageDrawable(logo); icono.visibility = View.VISIBLE
+                    imgVentana.setImageDrawable(logo)
                 } catch (e: Exception) { icono.visibility = View.GONE }
                 textoCapsula.text = "Ahora"
                 capsula.layoutParams = LinearLayout.LayoutParams(dp(210), dp(38))
-                tituloV.text = p.getOrElse(1) { "" }; textoV.text = p.getOrElse(2) { "" }
+                tituloV.text = p.getOrElse(1) { "" }
+                textoV.text = p.getOrElse(2) { "" }
                 val pendientes = lista.drop(1).take(3)
                 if (pendientes.isNotEmpty()) {
                     circulo.visibility = View.VISIBLE
                     pendientes.forEachIndexed { i, item ->
                         val img = ImageView(this)
-                        try { img.setImageDrawable(packageManager.getApplicationIcon(item.split("|")[0])) } catch (e: Exception) {}
+                        try {
+                            img.setImageDrawable(packageManager.getApplicationIcon(
+                                item.split("|")[0]))
+                        } catch (e: Exception) {}
                         val lp = FrameLayout.LayoutParams(dp(28), dp(28))
                         lp.leftMargin = dp(5 + i * 16); lp.gravity = Gravity.CENTER_VERTICAL
                         circulo.addView(img, lp)
                     }
-                    circulo.layoutParams = LinearLayout.LayoutParams(dp(38 + (pendientes.size - 1) * 16), dp(38)).apply { leftMargin = dp(6) }
+                    circulo.layoutParams = LinearLayout.LayoutParams(
+                        dp(38 + pendientes.size * 16), dp(38)).apply { leftMargin = dp(6) }
                 }
             }
-            "musica" -> {
-                icono.setImageBitmap(NotificacionService.portada); icono.visibility = View.VISIBLE
-                textoCapsula.text = if (prefs.getBoolean("sonando", false)) "♫♫♫" else "⏸"
+                        "musica" -> {
+                icono.setImageBitmap(NotificacionService.portada)
+                icono.visibility = View.VISIBLE
+                textoCapsula.text = if (prefs.getBoolean("sonando", false)) "♪ ♪ ♪" else "⏸"
                 capsula.layoutParams = LinearLayout.LayoutParams(dp(210), dp(38))
                 imgVentana.setImageBitmap(NotificacionService.portada)
                 tituloV.text = prefs.getString("cancion", "")
-                textoV.text = listOf(prefs.getString("artista", ""), prefs.getString("album", ""))
+                textoV.text = listOf(prefs.getString("artista", ""),
+                    prefs.getString("album", ""))
                     .filter { !it.isNullOrEmpty() }.joinToString(" • ")
                 val dur = prefs.getLong("duracion", 0)
                 var pos = prefs.getLong("posicion", 0)
                 if (prefs.getBoolean("sonando", false))
-                    pos += System.currentTimeMillis() - prefs.getLong("musicaTiempo", System.currentTimeMillis())
+                    pos += System.currentTimeMillis() -
+                        prefs.getLong("musicaInicio", System.currentTimeMillis())
                 progreso.visibility = View.VISIBLE; tiempos.visibility = View.VISIBLE
-                progreso.max = 1000; progreso.progress = if (dur > 0) (pos * 1000 / dur).toInt() else 0
+                progreso.max = 1000
+                progreso.progress = if (dur > 0) (pos * 1000 / dur).toInt() else 0
                 tiempos.text = "${fmt(pos)} / -${fmt(dur - pos)}"
-                botones.visibility = View.VISIBLE; btn2.visibility = View.VISIBLE; btn3.visibility = View.VISIBLE
+                botones.visibility = View.VISIBLE; btn2.visibility = View.VISIBLE
+                btn3.visibility = View.VISIBLE
                 btn1.text = "⏮"; btn3.text = "⏭"
                 btn2.text = if (prefs.getBoolean("sonando", false)) "⏸" else "▶"
                 val tc = NotificacionService.controlador?.transportControls
                 btn1.setOnClickListener { tc?.skipToPrevious() }
                 btn3.setOnClickListener { tc?.skipToNext() }
-                btn2.setOnClickListener { if (prefs.getBoolean("sonando", false)) tc?.pause() else tc?.play() }
+                btn2.setOnClickListener {
+                    if (prefs.getBoolean("sonando", false)) tc?.pause() else tc?.play()
+                }
             }
-                else -> {
-                expandida = false; icono.visibility = View.GONE; ventana.visibility = View.GONE
+            else -> {
+                expandida = false; icono.visibility = View.GONE
+                ventana.visibility = View.GONE
                 textoCapsula.text = prefs.getString("texto", "") ?: ""
-                capsula.layoutParams = LinearLayout.LayoutParams(dp(prefs.getInt("ancho", 130)), dp(prefs.getInt("alto", 36)))
+                capsula.layoutParams = LinearLayout.LayoutParams(
+                    dp(prefs.getInt("ancho", 150)), dp(38))
             }
         }
-        params.x = dp(prefs.getInt("x", 0)); params.y = dp(prefs.getInt("y", 6))
+        params.x = dp(prefs.getInt("x", 0)); params.y = dp(prefs.getInt("y", 0))
         try { wm.updateViewLayout(raiz, params) } catch (e: Exception) {}
         if (animar) {
             val o = if (expandida) ventana else fila
             o.scaleX = 0.85f; o.scaleY = 0.85f; o.alpha = 0.3f
             o.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(350)
                 .setInterpolator(OvershootInterpolator()).start()
-    }
+            animarCapsula()
+        }
     }
     override fun onDestroy() {
         handler.removeCallbacks(reloj)
