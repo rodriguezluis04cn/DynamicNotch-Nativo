@@ -1,36 +1,11 @@
-name: APK
+name: Revisar ZIP
 on: [push, workflow_dispatch]
 jobs:
-  build:
+  revisar:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - run: wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip && unzip -q gradle-8.7-bin.zip && echo "$PWD/gradle-8.7/bin" >> $GITHUB_PATH
       - run: unzip -o DynamicNotch-Native-main.zip -d proyecto
-      - run: |
-          cat > $GITHUB_WORKSPACE/init.gradle <<'EOF'
-          beforeSettings { s -> s.pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } } }
-          allprojects { repositories { google(); mavenCentral() } }
-          EOF
-          find proyecto -name island_shape.xml -delete
-          grep -rlZ island_shape proyecto | while IFS= read -r -d '' F; do sed -i 's|@drawable/island_shape|@android:color/black|g; s|R\.drawable\.island_shape|android.R.color.black|g' "$F"; done
-          find proyecto -name 'ic_launcher*.xml' -delete
-          RES=$(dirname "$(find proyecto -name AndroidManifest.xml | head -1)")/res
-          mkdir -p "$RES/drawable-nodpi"
-          LOGO=$(find . -path ./proyecto -prune -o -iname '*.jpg' -print | head -1)
-          cp "$LOGO" "$RES/drawable-nodpi/ic_launcher.jpg"
-          grep -rlZ ic_launcher proyecto | while IFS= read -r -d '' F; do sed -i 's|@mipmap/ic_launcher_round|@drawable/ic_launcher|g; s|@mipmap/ic_launcher|@drawable/ic_launcher|g' "$F"; done
-          NS=$(grep -RhE 'namespace' proyecto --include='build.gradle*' | head -1 | grep -oE '[A-Za-z][A-Za-z0-9_.]*\.[A-Za-z0-9_.]+' | tail -1)
-          echo "NS=$NS"
-          grep -rlZ --include='*.kt' 'R\.' proyecto | while IFS= read -r -d '' F; do grep -q 'import .*\.R$' "$F" || sed -i "s|^package .*|&\nimport $NS.R|" "$F"; done
-          DIR=$(dirname "$(find proyecto -name settings.gradle -o -name settings.gradle.kts | head -1)")
-          cd "$DIR"
-          gradle -I $GITHUB_WORKSPACE/init.gradle assembleDebug -Pandroid.useAndroidX=true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mi-apk
-          path: "**/*.apk"
+      - run: find proyecto -type f | sort
+      - run: grep -RIn "Mi Isla" proyecto || true
+      - run: grep -RIn "Activity" proyecto --include='*.kt' || true
