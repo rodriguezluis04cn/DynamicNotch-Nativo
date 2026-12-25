@@ -205,7 +205,7 @@ class MainActivity : Activity() {
             }
             "position" -> {
                 slider(card, "Position X", "x", -150, 150, 0)
-                slider(card, "Position Y", "y", 0, 100, 6)
+                slider(card, "Position Y", "y", 0, 270, 6)
                 card.addView(Button(this).apply {
                     text = "Reset"; setTextColor(Color.WHITE); background = redondo(acento, 18f)
                     setOnClickListener {
