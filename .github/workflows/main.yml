@@ -18,7 +18,7 @@ jobs:
           EOF
           DIR=$(dirname "$(find proyecto -name settings.gradle -o -name settings.gradle.kts | head -1)")
           cd "$DIR"
-          gradle -I $GITHUB_WORKSPACE/init.gradle assembleDebug --stacktrace
+          gradle -I $GITHUB_WORKSPACE/init.gradle assembleDebug -Pandroid.useAndroidX=true
       - uses: actions/upload-artifact@v4
         with:
           name: mi-apk
