@@ -16,7 +16,8 @@ jobs:
           beforeSettings { s -> s.pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } } }
           allprojects { repositories { google(); mavenCentral() } }
           EOF
-          find proyecto -name island_shape.xml -print0 | while IFS= read -r -d '' F; do printf '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="100dp" android:height="50dp" android:viewportWidth="100" android:viewportHeight="50"><path android:fillColor="#FF000000" android:pathData="M25,0h50a25,25 0,0 1,0 50h-50a25,25 0,0 1,0 -50z"/></vector>' > "$F"; done
+          find proyecto -name island_shape.xml -delete
+          grep -rlZ island_shape proyecto | while IFS= read -r -d '' F; do sed -i 's|@drawable/island_shape|@android:color/black|g; s|R\.drawable\.island_shape|android.R.color.black|g' "$F"; done
           DIR=$(dirname "$(find proyecto -name settings.gradle -o -name settings.gradle.kts | head -1)")
           cd "$DIR"
           gradle -I $GITHUB_WORKSPACE/init.gradle assembleDebug -Pandroid.useAndroidX=true
