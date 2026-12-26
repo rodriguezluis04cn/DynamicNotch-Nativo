@@ -32,6 +32,7 @@ class NotchService : Service() {
     private lateinit var circulo: FrameLayout
     private lateinit var ventana: LinearLayout
     private lateinit var icono: ImageView
+    private lateinit var barras: LinearLayout
     private lateinit var textoCapsula: TextView
     private lateinit var imgVentana: ImageView
     private lateinit var tituloV: TextView
@@ -114,10 +115,12 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
         textoCapsula = texto("", 14f, Color.WHITE, true).apply {
             setPadding(dp(8), 0, dp(4), 0)
         }
+        barras = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), 0, dp(2), 0); visibility = View.GONE; repeat(4) { addView(View(context).apply { background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(2).toFloat() }; layoutParams = LinearLayout.LayoutParams(dp(3), dp(12)).apply { leftMargin = dp(2) } }) } }
         capsula = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.START or Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(5), dp(12), dp(5))
             addView(icono); addView(textoCapsula)
+            ; addView(barras)
             setOnClickListener { expandida = !expandida; actualizar(true) }
         }
         circulo = FrameLayout(this)
@@ -213,6 +216,7 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
     private fun actualizar(animar: Boolean) {
         if (!::raiz.isInitialized) return
         capsula.background = fondo(prefs.getInt("radio", 19))
+        animarBarras(false)
         circulo.background = fondo(19); ventana.background = cristal()
         circulo.removeAllViews(); circulo.visibility = View.GONE
         progreso.visibility = View.GONE; tiempos.visibility = View.GONE
@@ -280,7 +284,9 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
                 imgVentana.setImageBitmap(NotificacionService.portada)
                 redondo(icono); redondo(imgVentana); girar(icono, sonando); girar(imgVentana, sonando)
                 tituloV.text = prefs.getString("cancion", "")
+                animarBarras(sonando)
                 textoV.text = listOf(prefs.getString("artista", ""),
+                                     textoCapsula.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); textoCapsula.maxLines = 1; textoCapsula.ellipsize = android.text.TextUtils.TruncateAt.END
                     prefs.getString("album", ""))
                     .filter { !it.isNullOrEmpty() }.joinToString(" • ")
                 val dur = prefs.getLong("duracion", 0)
@@ -350,3 +356,4 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
         }
     }private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 }
+    private fun animarBarras(activo: Boolean) { barras.visibility = if (activo) View.VISIBLE else View.GONE; for (i in 0 until barras.childCount) { val b = barras.getChildAt(i); (b.tag as? android.animation.ObjectAnimator)?.cancel(); if (activo) { val a = android.animation.ObjectAnimator.ofFloat(b, "scaleY", 0.3f, 1f, 0.5f, 0.9f); a.duration = 350L + i * 90; a.repeatCount = android.animation.ValueAnimator.INFINITE; a.repeatMode = android.animation.ValueAnimator.REVERSE; b.tag = a; a.start() } } }
