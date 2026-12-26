@@ -229,6 +229,7 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
                 capsula.layoutParams = LinearLayout.LayoutParams(dp(230), dp(38))
                 imgVentana.setImageBitmap(NotificacionService.fotoLlamada)
                 tituloV.text = nombre; textoV.text = tiempo
+                redondo(icono); redondo(imgVentana); girar(icono, false); girar(imgVentana, false)
                 botones.visibility = View.VISIBLE
                 btn1.text = "✕ Colgar"; btn2.visibility = View.GONE
                 btn3.text = "✓ Contestar"
@@ -247,6 +248,7 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
                     val logo = packageManager.getApplicationIcon(p[0])
                     icono.setImageDrawable(logo); icono.visibility = View.VISIBLE
                     imgVentana.setImageDrawable(logo)
+                    redondo(icono); redondo(imgVentana); girar(icono, false); girar(imgVentana, false)
                 } catch (e: Exception) { icono.visibility = View.GONE }
                 textoCapsula.text = "Ahora"
                 capsula.layoutParams = LinearLayout.LayoutParams(dp(210), dp(38))
@@ -260,6 +262,7 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
                         try {
                             img.setImageDrawable(packageManager.getApplicationIcon(
                                 item.split("|")[0]))
+                            redondo(img)
                         } catch (e: Exception) {}
                         val lp = FrameLayout.LayoutParams(dp(28), dp(28))
                         lp.leftMargin = dp(5 + i * 16); lp.gravity = Gravity.CENTER_VERTICAL
@@ -275,6 +278,7 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
                 textoCapsula.text = if (prefs.getBoolean("sonando", false)) "♪ ♪ ♪" else "⏸"
                 capsula.layoutParams = LinearLayout.LayoutParams(dp(210), dp(38))
                 imgVentana.setImageBitmap(NotificacionService.portada)
+                redondo(icono); redondo(imgVentana); girar(icono, sonando); girar(imgVentana, sonando)
                 tituloV.text = prefs.getString("cancion", "")
                 textoV.text = listOf(prefs.getString("artista", ""),
                     prefs.getString("album", ""))
@@ -302,12 +306,13 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
             else -> {
                 expandida = false; icono.visibility = View.GONE
                 ventana.visibility = View.GONE
+                girar(icono, false); girar(imgVentana, false)
                 textoCapsula.text = prefs.getString("texto", "") ?: ""
                 capsula.layoutParams = LinearLayout.LayoutParams(
                     dp(prefs.getInt("ancho", 150)), dp(38))
             }
         }
-        params.x = prefs.getInt("x", 0); params.y = prefs.getInt("y", 0)
+        params.x = prefs.getInt("x2", 0); params.y = prefs.getInt("y2", 0)
         try { wm.updateViewLayout(raiz, params) } catch (e: Exception) {}
         if (animar) {
             val o = if (expandida) ventana else fila
@@ -323,5 +328,25 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
         try { wm.removeView(raiz) } catch (e: Exception) {}
         super.onDestroy()
     }
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+        private fun redondo(v: View) {
+        v.clipToOutline = true
+        v.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, o: android.graphics.Outline) {
+                o.setOval(0, 0, view.width, view.height)
+            }
+        }
+    }
+    private fun girar(v: View, on: Boolean) {
+        val actual = v.tag as? android.animation.ObjectAnimator
+        if (on) {
+            if (actual != null) return
+            val a = android.animation.ObjectAnimator.ofFloat(v, "rotation", v.rotation, v.rotation + 360f)
+            a.duration = 9000
+            a.repeatCount = android.animation.ValueAnimator.INFINITE
+            a.interpolator = android.view.animation.LinearInterpolator()
+            v.tag = a; a.start()
+        } else {
+            actual?.cancel(); v.tag = null; v.rotation = 0f
+        }
+    }private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 }
