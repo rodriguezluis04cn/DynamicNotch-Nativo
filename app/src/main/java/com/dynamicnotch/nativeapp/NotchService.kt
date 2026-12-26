@@ -46,8 +46,10 @@ class NotchService : Service() {
     private lateinit var params: WindowManager.LayoutParams
     private val prefs by lazy { getSharedPreferences("isla", MODE_PRIVATE) }
     private var expandida = false
-    private val handler = Handler(Looper.getMainLooper())
+    private val handler = Handler(Looper.getMainLooper()); private var indiceCapsula = 0; private var indiceCirculo = 1; private var viendoCirculo = false
     private val reloj = object : Runnable {
+        
+        
         override fun run() { actualizar(false); handler.postDelayed(this, 1000) }
     }
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, k ->
@@ -121,9 +123,9 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
             setPadding(dp(10), dp(5), dp(12), dp(5))
             addView(icono); addView(textoCapsula)
             ; addView(barras)
-            setOnClickListener { expandida = !expandida; actualizar(true) }
+            setOnClickListener { val l = cola(); if (expandida && !viendoCirculo && modo() == "noti" && l.size > 1) { indiceCapsula++; if (indiceCapsula >= l.size) { indiceCapsula = 0; expandida = false } } else { viendoCirculo = false; expandida = !expandida }; actualizar(true) }
         }
-        circulo = FrameLayout(this)
+        circulo = FrameLayout(this).apply { setOnClickListener { val l = cola(); if (l.isNotEmpty()) { if (expandida && viendoCirculo) { indiceCirculo++; if (indiceCirculo >= l.size) { viendoCirculo = false; expandida = false; indiceCirculo = indiceCapsula + 1 } } else { viendoCirculo = true; expandida = true; if (indiceCirculo <= indiceCapsula || indiceCirculo >= l.size) indiceCirculo = indiceCapsula + 1; if (indiceCirculo >= l.size) indiceCirculo = 0 } }; actualizar(true) } }
         fila = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
             addView(capsula); addView(circulo)
