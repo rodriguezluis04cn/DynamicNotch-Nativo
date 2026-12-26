@@ -115,7 +115,7 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
             setPadding(dp(8), 0, dp(4), 0)
         }
         capsula = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.START or Gravity.CENTER_VERTICAL`
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.START or Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(5), dp(12), dp(5))
             addView(icono); addView(textoCapsula)
             setOnClickListener { expandida = !expandida; actualizar(true) }
