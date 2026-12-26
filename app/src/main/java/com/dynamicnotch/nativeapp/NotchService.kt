@@ -197,6 +197,7 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
         private fun animarCapsula() {
         capsula.animate().cancel()
         when (modo()) {
+            icono.animate().cancel(); icono.scaleX = 0.6f; icono.scaleY = 0.6f; icono.animate().scaleX(1f).scaleY(1f).setDuration(380).setInterpolator(OvershootInterpolator(2f)).start(); circulo.animate().cancel(); circulo.scaleX = 0.6f; circulo.scaleY = 0.6f; circulo.animate().scaleX(1f).scaleY(1f).setDuration(380).setInterpolator(OvershootInterpolator(2f)).start()
             "llamada" -> capsula.animate().scaleX(1.06f).scaleY(1.06f).setDuration(450)
                 .withEndAction {
                     capsula.animate().scaleX(1f).scaleY(1f).setDuration(450).start()
@@ -222,6 +223,7 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
         progreso.visibility = View.GONE; tiempos.visibility = View.GONE
         botones.visibility = View.GONE
         ventana.visibility = if (expandida && modo() != "nada") View.VISIBLE else View.GONE
+        if (ventana.visibility == View.VISIBLE) { if (ventana.tag != true) { ventana.tag = true; ventana.pivotY = 0f; if (ventana.width > 0) ventana.pivotX = ventana.width / 2f; ventana.alpha = 0f; ventana.scaleX = 0.85f; ventana.scaleY = 0.85f; ventana.translationY = -dp(14).toFloat(); ventana.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(380).setInterpolator(android.view.animation.OvershootInterpolator(1.2f)).start() } } else ventana.tag = false
         when (modo()) {
             "llamada" -> {
                 val nombre = prefs.getString("llamadaNombre", "") ?: ""
