@@ -187,7 +187,7 @@ startForeground(1, android.app.Notification.Builder(this, "capsula").setContentT
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            x = prefs.getInt("x", 0); y = prefs.getInt("y", 0)
+            x = prefs.getInt("x2", 0); y = prefs.getInt("y2", 0)
         }
         try { wm.addView(raiz, params) } catch (e: Exception) {}
     }
